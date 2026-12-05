@@ -15,7 +15,7 @@ namespace
 
     struct ThemeRefs
     {
-        AssetRef knobLarge, knobMedium, panel, well, screen;
+        AssetRef knobLarge, knobMedium, knobSmall, panel, well, screen;
         AssetRef buttonUp, buttonDown, faderTrack, faderCap, ledOn, ledOff, screw;
     };
 
@@ -24,6 +24,7 @@ namespace
         static const ThemeRefs dark {
             { BinaryData::dark_knob_large_png,  BinaryData::dark_knob_large_pngSize,  0 },
             { BinaryData::dark_knob_medium_png, BinaryData::dark_knob_medium_pngSize, 0 },
+            { BinaryData::dark_knob_small_png,  BinaryData::dark_knob_small_pngSize,  0 },
             { BinaryData::dark_panel_png,       BinaryData::dark_panel_pngSize,       96 },
             { BinaryData::dark_well_png,        BinaryData::dark_well_pngSize,        72 },
             { BinaryData::dark_screen_png,      BinaryData::dark_screen_pngSize,      48 },
@@ -38,6 +39,7 @@ namespace
         static const ThemeRefs light {
             { BinaryData::light_knob_large_png,  BinaryData::light_knob_large_pngSize,  0 },
             { BinaryData::light_knob_medium_png, BinaryData::light_knob_medium_pngSize, 0 },
+            { BinaryData::light_knob_small_png,  BinaryData::light_knob_small_pngSize,  0 },
             { BinaryData::light_panel_png,       BinaryData::light_panel_pngSize,       96 },
             { BinaryData::light_well_png,        BinaryData::light_well_pngSize,        72 },
             { BinaryData::light_screen_png,      BinaryData::light_screen_pngSize,      48 },
@@ -52,6 +54,7 @@ namespace
         static const ThemeRefs technical {
             { BinaryData::technical_knob_large_png,  BinaryData::technical_knob_large_pngSize,  0 },
             { BinaryData::technical_knob_medium_png, BinaryData::technical_knob_medium_pngSize, 0 },
+            { BinaryData::technical_knob_small_png,  BinaryData::technical_knob_small_pngSize,  0 },
             { BinaryData::technical_panel_png,       BinaryData::technical_panel_pngSize,       96 },
             { BinaryData::technical_well_png,        BinaryData::technical_well_pngSize,        72 },
             { BinaryData::technical_screen_png,      BinaryData::technical_screen_pngSize,      48 },
@@ -75,6 +78,7 @@ namespace
         {
             case Id::KnobLarge:  return refs.knobLarge;
             case Id::KnobMedium: return refs.knobMedium;
+            case Id::KnobSmall:  return refs.knobSmall;
             case Id::Panel:      return refs.panel;
             case Id::Well:       return refs.well;
             case Id::Screen:     return refs.screen;
@@ -214,5 +218,87 @@ void Kit::drawFrame (juce::Graphics& g, Id id, juce::Rectangle<float> destinatio
 {
     drawNineSlice (g, image (id), destination, sourceSlice (id), destinationSlice, opacity);
 }
+
+bool drawStandardKnob (juce::Graphics& g, int x, int y, int width, int height,
+                       float sliderPos, float startAngle, float endAngle, juce::Slider& slider)
+{
+    auto& kit = Kit::get();
+    auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) width, (float) height);
+    const float size = juce::jmin (bounds.getWidth(), bounds.getHeight());
+    if (size <= 8.0f)
+        return false;
+
+    const bool small = size < 52.0f;
+    const auto& knob = kit.image (small ? Id::KnobSmall : Id::KnobLarge);
+    if (! knob.isValid())
+        return false;
+
+    const auto knobBounds = bounds.withSizeKeepingCentre (size, size);
+
+    juce::Path shadowPath;
+    shadowPath.addEllipse (knobBounds.withSizeKeepingCentre (size * 0.86f, size * 0.86f));
+    juce::DropShadow (juce::Colours::black.withAlpha (0.55f),
+                      juce::jmax (4, juce::roundToInt (size * 0.07f)),
+                      { 0, juce::jmax (2, juce::roundToInt (size * 0.025f)) })
+        .drawForPath (g, shadowPath);
+
+    kit.drawSprite (g, small ? Id::KnobSmall : Id::KnobLarge, knobBounds);
+
+    const auto& palette = acna::brandtheme::palette();
+    const bool darkTop = acna::brandtheme::currentMode == acna::brandtheme::Mode::Dark;
+    const auto pointer = darkTop ? palette.text : palette.ink;
+    const auto centre = knobBounds.getCentre();
+    const float radius = size * 0.5f;
+    const float angle = startAngle + sliderPos * (endAngle - startAngle);
+    const auto tip = centre + juce::Point<float> (std::sin (angle), -std::cos (angle))
+                                 * (radius * 0.55f);
+
+    g.setColour (juce::Colours::black.withAlpha (darkTop ? 0.55f : 0.25f));
+    g.drawLine (centre.x + 1.0f, centre.y + 1.5f, tip.x + 1.0f, tip.y + 1.5f, 3.2f);
+    g.setColour (slider.isEnabled() ? pointer : palette.textFaint);
+    g.drawLine (centre.x, centre.y, tip.x, tip.y, 2.4f);
+    g.setColour (slider.isEnabled() ? palette.accent : palette.textFaint);
+    g.fillEllipse (juce::Rectangle<float> (4.5f, 4.5f).withCentre (centre));
+    return true;
+}
+
+bool drawStandardButton (juce::Graphics& g, juce::Button& button, bool highlighted, bool down)
+{
+    auto& kit = Kit::get();
+    const auto id = down ? Id::ButtonDown : Id::ButtonUp;
+    if (! kit.image (id).isValid())
+        return false;
+
+    auto r = button.getLocalBounds().toFloat();
+    if (r.isEmpty())
+        return false;
+
+    juce::DropShadow (juce::Colours::black.withAlpha (0.5f), 6, { 0, 2 })
+        .drawForRectangle (g, r.toNearestInt());
+
+    kit.drawFrame (g, id, r, 14);
+
+    const auto& palette = acna::brandtheme::palette();
+    if (button.getToggleState())
+    {
+        g.setColour (palette.accent);
+        g.fillRoundedRectangle (r.reduced (6.0f, 5.0f).removeFromBottom (2.0f), 1.0f);
+    }
+
+    if (highlighted && ! down)
+    {
+        g.setColour (palette.accent.withAlpha (0.55f));
+        g.drawRoundedRectangle (r.reduced (1.5f), 5.0f, 1.0f);
+    }
+
+    if (down)
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.18f));
+        g.fillRoundedRectangle (r.reduced (3.0f), 4.0f);
+    }
+
+    return true;
+}
 } // namespace acna::kit
+
 

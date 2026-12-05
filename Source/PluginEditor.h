@@ -2,6 +2,8 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <array>
+
 #include "PluginProcessor.h"
 #include "UI/Theme.h"
 #include "UI/ValueDisplay.h"
@@ -26,6 +28,15 @@ private:
     void choosePackToSave();
     void choosePackToLoad();
     void refreshLabels();
+    void drawMatchTrail (juce::Graphics&);
+
+    static constexpr int trailSize = 64;
+    std::array<int, trailSize> matchTrail {};
+    int trailHead = 0;
+    int trailCount = 0;
+    int lastTrailMatch = -1;
+    juce::Rectangle<int> trailBounds;
+    juce::Rectangle<int> trailLabelBounds;
 
     LexiconProcessor& processor;
     theme::LexiconLnf lnf;

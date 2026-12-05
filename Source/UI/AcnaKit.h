@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -12,6 +12,7 @@ enum class Id
 {
     KnobLarge = 0,
     KnobMedium,
+    KnobSmall,
     Panel,
     Well,
     Screen,
@@ -64,4 +65,13 @@ private:
     std::array<juce::Image, (size_t) Id::Count> images;
     bool loaded = false;
 };
+
+/** Shared hardware knob used by product look-and-feels. Returns false if the
+    kit is unavailable so the caller can keep its vector fallback. */
+bool drawStandardKnob (juce::Graphics&, int x, int y, int width, int height,
+                       float sliderPos, float startAngle, float endAngle, juce::Slider&);
+
+/** Shared hardware button background. Returns false if the kit is unavailable. */
+bool drawStandardButton (juce::Graphics&, juce::Button&, bool highlighted, bool down);
 } // namespace acna::kit
+

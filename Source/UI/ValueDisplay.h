@@ -30,7 +30,7 @@ public:
 
         auto& kit = acna::kit::Kit::get();
         if (kit.image (acna::kit::Id::Well).isValid())
-            kit.drawFrame (g, acna::kit::Id::Well, bounds, 9);
+            kit.drawFrame (g, acna::kit::Id::Well, bounds, 6);
         else
         {
             g.setColour (theme::line);
