@@ -49,8 +49,13 @@ target_sources(ACNA_LEXICON PRIVATE
     Source/PluginEditor.cpp
     Source/DSP/Descriptor.cpp
     Source/DSP/Corpus.cpp
+    Source/UI/AcnaKit.cpp
     Source/UI/Theme.cpp
 )
+
+file(GLOB ACNA_UI_KIT_SPRITES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Assets/ui-kit/embed/*.png")
+juce_add_binary_data(AcnaLexiconKit SOURCES ${ACNA_UI_KIT_SPRITES})
 
 target_include_directories(ACNA_LEXICON PRIVATE Source)
 target_compile_definitions(ACNA_LEXICON PUBLIC
@@ -71,6 +76,8 @@ target_link_libraries(ACNA_LEXICON
         juce::juce_recommended_warning_flags
 )
 
+target_link_libraries(ACNA_LEXICON PRIVATE AcnaLexiconKit)
+
 juce_generate_juce_header(ACNA_LEXICON)
 
 # Headless smoke test: build a demo corpus, process audio, verify output.
@@ -81,10 +88,12 @@ target_sources(ACNA_LEXICON_SMOKE PRIVATE
     Source/PluginEditor.cpp
     Source/DSP/Descriptor.cpp
     Source/DSP/Corpus.cpp
+    Source/UI/AcnaKit.cpp
     Source/UI/Theme.cpp
 )
 target_include_directories(ACNA_LEXICON_SMOKE PRIVATE Source)
 target_link_libraries(ACNA_LEXICON_SMOKE PRIVATE
+    AcnaLexiconKit
     juce::juce_audio_utils
     juce::juce_audio_processors
     juce::juce_dsp

@@ -1,6 +1,7 @@
 ﻿#include "PluginEditor.h"
 
 #include "AcnaBrand.h"
+#include "UI/AcnaKit.h"
 
 namespace acna::lexicon
 {
@@ -17,11 +18,8 @@ namespace
     void styleSlider (juce::Slider& slider)
     {
         slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 66, 18);
+        slider.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
         slider.setNumDecimalPlacesToDisplay (2);
-        slider.setColour (juce::Slider::textBoxTextColourId, theme::text);
-        slider.setColour (juce::Slider::textBoxBackgroundColourId, theme::inset);
-        slider.setColour (juce::Slider::textBoxOutlineColourId, theme::line);
     }
 }
 
@@ -79,17 +77,18 @@ LexiconEditor::LexiconEditor (LexiconProcessor& p)
     {
         juce::Slider& slider;
         juce::Label& label;
+        ValueDisplay& value;
         const char* text;
         const char* id;
         std::unique_ptr<Attachment>& attachment;
     };
 
     const std::array<Knob, 5> knobs {{
-        { mixSlider, mixLabel, "MATCH / MIX", "mix", mixAttachment },
-        { noveltySlider, noveltyLabel, "NOVELTY", "novelty", noveltyAttachment },
-        { crossfadeSlider, crossfadeLabel, "CROSSFADE", "crossfade", crossfadeAttachment },
-        { toneSlider, toneLabel, "TONE", "tone", toneAttachment },
-        { outputSlider, outputLabel, "OUTPUT", "output", outputAttachment }
+        { mixSlider, mixLabel, mixValue, "MATCH / MIX", "mix", mixAttachment },
+        { noveltySlider, noveltyLabel, noveltyValue, "NOVELTY", "novelty", noveltyAttachment },
+        { crossfadeSlider, crossfadeLabel, crossfadeValue, "CROSSFADE", "crossfade", crossfadeAttachment },
+        { toneSlider, toneLabel, toneValue, "TONE", "tone", toneAttachment },
+        { outputSlider, outputLabel, outputValue, "OUTPUT", "output", outputAttachment }
     }};
 
     for (const auto& knob : knobs)
@@ -101,6 +100,7 @@ LexiconEditor::LexiconEditor (LexiconProcessor& p)
         knob.label.setJustificationType (juce::Justification::centred);
         addAndMakeVisible (knob.slider);
         addAndMakeVisible (knob.label);
+        addAndMakeVisible (knob.value);
         knob.attachment = std::make_unique<Attachment> (processor.parameters, knob.id,
                                                          knob.slider);
         knob.slider.setNumDecimalPlacesToDisplay (2);
@@ -113,6 +113,17 @@ LexiconEditor::LexiconEditor (LexiconProcessor& p)
             return text.getDoubleValue();
         };
         knob.slider.setValue (knob.slider.getValue(), juce::sendNotificationSync);
+        {
+            auto* slider = &knob.slider;
+            auto* value = &knob.value;
+            knob.slider.onValueChange = [slider, value]
+            {
+                value->setText (slider->getTextFromValue (slider->getValue()),
+                                juce::dontSendNotification);
+            };
+        }
+        knob.value.setText (knob.slider.getTextFromValue (knob.slider.getValue()),
+                            juce::dontSendNotification);
     }
 
     for (auto* label : { &statsLabel, &matchLabel, &corpusLabel })
@@ -184,14 +195,23 @@ void LexiconEditor::paint (juce::Graphics& g)
 
     auto drawPanel = [&] (juce::Rectangle<int> r, const juce::String& title, juce::Colour edge)
     {
+        const auto panelRect = r.toFloat();
+        juce::DropShadow (juce::Colours::black.withAlpha (0.45f), 10, { 0, 4 })
+            .drawForRectangle (g, panelRect.toNearestInt());
         g.setColour (theme::panel);
-        g.fillRoundedRectangle (r.toFloat(), 5.0f);
-        g.setColour (theme::line);
-        g.drawRoundedRectangle (r.toFloat().reduced (0.5f), 5.0f, 1.0f);
+        g.fillRoundedRectangle (panelRect, 6.0f);
+        auto& kit = acna::kit::Kit::get();
+        if (kit.image (acna::kit::Id::Panel).isValid())
+            kit.drawFrame (g, acna::kit::Id::Panel, panelRect, 26);
+        else
+        {
+            g.setColour (theme::line);
+            g.drawRoundedRectangle (panelRect.reduced (0.5f), 6.0f, 1.0f);
+        }
         g.setColour (edge);
-        g.fillRect (r.getX() + 10, r.getY(), 2, 22);
+        g.fillRect (r.getX() + 14, r.getY() + 13, 2, 18);
         g.setFont (theme::monoFont (9.0f));
-        g.drawText (title, r.getX() + 20, r.getY() + 4, r.getWidth() - 30, 14,
+        g.drawText (title, r.getX() + 24, r.getY() + 12, r.getWidth() - 34, 14,
                     juce::Justification::centredLeft, false);
     };
 
@@ -200,15 +220,30 @@ void LexiconEditor::paint (juce::Graphics& g)
     drawPanel (right, "PERFORMANCE", theme::warning);
 
     {
+        auto& kit = acna::kit::Kit::get();
+        const auto mapWell = mapBounds.toFloat().expanded (10.0f);
+        juce::DropShadow (juce::Colours::black.withAlpha (0.35f), 5, { 0, 2 })
+            .drawForRectangle (g, mapWell.toNearestInt());
+        g.setColour (theme::inset.withAlpha (0.55f));
+        g.fillRoundedRectangle (mapWell, 4.0f);
+        if (kit.image (acna::kit::Id::Well).isValid())
+            kit.drawFrame (g, acna::kit::Id::Well, mapWell, 16);
+    }
+
+    {
         auto note = infoBounds;
         note.removeFromTop (48);
+        const bool lightSurface = acna::brandtheme::currentMode != acna::brandtheme::Mode::Dark;
         g.setFont (theme::monoFont (8.0f));
-        g.setColour (theme::textOff);
+        g.setColour (lightSurface ? theme::ink.withAlpha (0.58f) : theme::textOff);
         g.drawFittedText ("TARGET   LIVE INPUT\nBLOCK    2048 / HOP 1024\nSEARCH   MFCC + SPECTRAL",
                           note.reduced (2, 0), juce::Justification::topLeft, 3);
     }
 
-    g.setColour (theme::line.withAlpha (0.55f));
+    const bool lightSurface = acna::brandtheme::currentMode != acna::brandtheme::Mode::Dark;
+    const auto gridColour = lightSurface ? theme::ink.withAlpha (0.14f)
+                                         : theme::line.withAlpha (0.55f);
+    g.setColour (gridColour);
     for (int x = mapBounds.getX(); x <= mapBounds.getRight(); x += 28)
         g.drawVerticalLine (x, (float) mapBounds.getY(), (float) mapBounds.getBottom());
     for (int y = mapBounds.getY(); y <= mapBounds.getBottom(); y += 28)
@@ -239,7 +274,7 @@ void LexiconEditor::paint (juce::Graphics& g)
     }
 
     g.setFont (theme::monoFont (8.0f));
-    g.setColour (theme::textOff);
+    g.setColour (lightSurface ? theme::ink.withAlpha (0.55f) : theme::textOff);
     g.drawText ("MFCC 01 / MFCC 02 PROJECTION", mapBounds.getX(), mapBounds.getBottom() - 14,
                 mapBounds.getWidth(), 12, juce::Justification::centredRight, false);
 }
@@ -255,10 +290,11 @@ void LexiconEditor::resized()
     content.removeFromTop (10);
     auto infoPanel = content;
 
-    mapBounds = mapPanel.reduced (12);
-    mapBounds.removeFromTop (24);
-    infoBounds = infoPanel.reduced (12);
-    infoBounds.removeFromTop (24);
+    mapBounds = mapPanel.reduced (20);
+    mapBounds.removeFromTop (26);
+    mapBounds.removeFromBottom (6);
+    infoBounds = infoPanel.reduced (20);
+    infoBounds.removeFromTop (30);
 
     auto buttonRow = right.removeFromTop (38);
     loadButton.setBounds (buttonRow.removeFromLeft (140));
@@ -293,17 +329,20 @@ void LexiconEditor::resized()
     auto row3 = right.removeFromTop (knobH);
     auto outputArea = row3.removeFromLeft (knobW);
 
-    auto layoutKnob = [] (juce::Slider& slider, juce::Label& label, juce::Rectangle<int> area)
+    auto layoutKnob = [] (juce::Slider& slider, juce::Label& label,
+                          ValueDisplay& value, juce::Rectangle<int> area)
     {
         label.setBounds (area.removeFromTop (16));
+        auto valueArea = area.removeFromBottom (18);
+        value.setBounds (valueArea.withSizeKeepingCentre (64, 16));
         slider.setBounds (area.reduced (3, 0));
     };
 
-    layoutKnob (mixSlider, mixLabel, mixArea);
-    layoutKnob (noveltySlider, noveltyLabel, noveltyArea);
-    layoutKnob (crossfadeSlider, crossfadeLabel, fadeArea);
-    layoutKnob (toneSlider, toneLabel, toneArea);
-    layoutKnob (outputSlider, outputLabel, outputArea);
+    layoutKnob (mixSlider, mixLabel, mixValue, mixArea);
+    layoutKnob (noveltySlider, noveltyLabel, noveltyValue, noveltyArea);
+    layoutKnob (crossfadeSlider, crossfadeLabel, crossfadeValue, fadeArea);
+    layoutKnob (toneSlider, toneLabel, toneValue, toneArea);
+    layoutKnob (outputSlider, outputLabel, outputValue, outputArea);
 
     right.removeFromTop (8);
     auto statsArea = right.removeFromTop (26);
@@ -374,6 +413,17 @@ void LexiconEditor::refreshLabels()
                                   + " / " + juce::String (juce::jmax (0, stats.blocks)).paddedLeft ('0', 4)
                             : "MATCH --",
                         juce::dontSendNotification);
+
+    auto refreshValue = [] (juce::Slider& slider, ValueDisplay& value)
+    {
+        value.setText (slider.getTextFromValue (slider.getValue()),
+                       juce::dontSendNotification);
+    };
+    refreshValue (mixSlider, mixValue);
+    refreshValue (noveltySlider, noveltyValue);
+    refreshValue (crossfadeSlider, crossfadeValue);
+    refreshValue (toneSlider, toneValue);
+    refreshValue (outputSlider, outputValue);
 }
 
 void LexiconEditor::chooseCorpus()
@@ -451,6 +501,8 @@ void LexiconEditor::choosePackToLoad()
                           });
 }
 } // namespace acna::lexicon
+
+
 
 
 

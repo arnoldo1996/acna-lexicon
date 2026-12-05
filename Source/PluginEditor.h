@@ -4,6 +4,7 @@
 
 #include "PluginProcessor.h"
 #include "UI/Theme.h"
+#include "UI/ValueDisplay.h"
 
 namespace acna::lexicon
 {
@@ -37,6 +38,7 @@ private:
 
     juce::Slider mixSlider, noveltySlider, crossfadeSlider, toneSlider, outputSlider;
     juce::Label mixLabel, noveltyLabel, crossfadeLabel, toneLabel, outputLabel;
+    ValueDisplay mixValue, noveltyValue, crossfadeValue, toneValue, outputValue;
     juce::Label statsLabel, matchLabel, corpusLabel;
     juce::Label targetLabel;
     juce::ComboBox targetBox;

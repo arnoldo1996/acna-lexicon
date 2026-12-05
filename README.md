@@ -45,6 +45,17 @@ The first run builds a small synthetic demo corpus so the plug-in makes sound im
 
 `Ctrl+Shift+T` switches Light / Dark / Technical.
 
+## Interface
+
+LEXICON uses the ACNA hardware component kit. Panels, inset wells, knobs,
+buttons and value readouts are modelled and rendered in Blender, then
+composited by the plug-in instead of being drawn as flat vector shapes. The kit
+ships in Dark, Light and Technical variants, so switching the environment
+changes the metal, glass and readout treatment together.
+
+The Blender scene, renderer and packer live in `_tools/ui_kit/`. LEXICON is the
+pilot product; the same components are shared with the rest of the suite.
+
 ## Corpus packs
 
 **SAVE PACK** writes the current analysis to a `.acnalex` file: descriptors, audio blocks, source name and analysis sample rate. **LOAD PACK** restores it instantly and remembers the pack path with the plug-in state.
